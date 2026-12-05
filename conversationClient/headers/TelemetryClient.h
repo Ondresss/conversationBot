@@ -19,5 +19,5 @@ private:
     void sendTelemetryDataTCP(const TelemetryData& data) const;
     void runFetchMode();
 
-    std::unique_ptr<TelemetryHandler> telemetryHandler = nullptr;
+    std::shared_ptr<TelemetryHandler> telemetryHandler = nullptr;
 };

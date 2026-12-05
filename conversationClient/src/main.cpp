@@ -12,6 +12,8 @@
 #include "../headers/argparse.hpp"
 #include "../headers/CameraHandler.h"
 #include "../headers/CameraClient.h"
+#include "../headers/TelemetryHandler.h"
+#include "../headers/TelemetryClient.h"
 int main(int argc,const char** argv) {
     #ifdef __linux_specific__
     setenv("PIPEWIRE_RATE", "16000", 0);
@@ -43,9 +45,12 @@ int main(int argc,const char** argv) {
         program.add_argument("-frameWidth","--frameWidth").help("Specify frame width").default_value(640).scan<'i',int>();
         program.add_argument("-frameHeight","--frameHeight").help("Specify frame height").default_value(480).scan<'i',int>();
         program.add_argument("-audioMenu","--audioMenu").help("Enable interactive audio menu").flag();
-
+        program.add_argument("-sensorMenu","--sensorMenu").help("Enable interactive sensor menu").flag();
+        program.add_argument("-sensorIp","--sensorIp").help("Specify IP address for sensor server").default_value(std::string("0.0.0.0"));
+        program.add_argument("-sensorPort","--sensorPort").help("Specify port for sensor server").default_value(9997).scan<'i',int>();
         program.parse_args(argc,argv);
         bool audioMenuEnabled = program.is_used("--audioMenu") || program.is_used("-audioMenu");
+        bool sensorMenuEnabled = program.is_used("--sensorMenu") || program.is_used("-sensorMenu");
         double noiseThreshold = program.get<float>("-th");
         std::string ip = program.get<std::string>("-ip");
         int port = program.get<int>("-port");
@@ -54,12 +59,15 @@ int main(int argc,const char** argv) {
         int eoSentenceTh = program.get<int>("-eoSentenceTh");
         int imagePort = program.get<int>("-imagePort");
         std::string imageIp = program.get<std::string>("-imageIp");
+        std::string sensorIp = program.get<std::string>("-sensorIp");
+        int sensorPort = program.get<int>("-sensorPort");
         CameraHandler::CameraHandlerParams cameraParams{};
         cameraParams.noFramesPerXSec = std::make_pair(program.get<int>("-noFrames"), program.get<int>("-noSecondsPeriod"));
         cameraParams.width = program.get<int>("-frameWidth");
         cameraParams.height = program.get<int>("-frameHeight");
         ConversationBot::initLogging();
         std::shared_ptr<AudioHandler> handler = nullptr;
+        std::shared_ptr<TelemetryHandler> telemetryHandler = nullptr;
         if(audioMenuEnabled)  {
             spdlog::info("Audio menu enabled, user will be prompted to select audio device and sample rate");
             handler = std::make_shared<AudioHandler>();
@@ -67,10 +75,19 @@ int main(int argc,const char** argv) {
         else {
              handler = std::make_shared<AudioHandler>(noChannels,0,sr,512,noiseThreshold,eoSentenceTh);
         }
+        if(sensorMenuEnabled) {
+            spdlog::info("Sensor menu enabled, user will be prompted to select sensors");
+            telemetryHandler = std::make_shared<TelemetryHandler>();
+        }
+        else {
+            spdlog::error("Sensor menu is not enabled, but sensor server IP and port are provided. Sensor menu must be enabled to use sensor server.");
+            throw std::runtime_error("Sensor menu is not enabled, but sensor server IP and port are provided. Sensor menu must be enabled to use sensor server.");    
+        }
         ServerInfo conversationServerInfo{ip,port};
         std::shared_ptr<AbstractClient> conversationClient = std::make_shared<ConversationClient>(conversationServerInfo, handler);
         std::shared_ptr<AbstractClient> imageClient = std::make_shared<CameraClient>(ServerInfo{imageIp,imagePort},cameraParams);
-        ConversationBot bot({conversationClient, imageClient});
+        std::shared_ptr<AbstractClient> telemetryClient = std::make_shared<TelemetryClient>(ServerInfo{sensorIp,sensorPort},telemetryHandler);
+        ConversationBot bot({conversationClient, imageClient, telemetryClient});
         bot.run();
     } catch (std::exception& e) {
         spdlog::error("Main() -> Exception occured exiting because {}",e.what());

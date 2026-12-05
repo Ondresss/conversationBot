@@ -10,6 +10,7 @@
 #include "ConversationServer.h"
 #include <spdlog/spdlog.h>
 #include "SharedContext.h"
+#include "TelemetryServer.h"
 class ServerFactory {
 public:
     ServerFactory(const std::string& configPath) : configPath(configPath) {}

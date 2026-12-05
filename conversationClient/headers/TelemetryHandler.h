@@ -20,6 +20,9 @@ public:
     std::size_t getNoSensors() const {
         return sensors.size();
     }
+    const TelemetryData& fetchData() const {
+        return this->telemetryContext->fetchData();
+    }
 private:
     std::shared_ptr<TelemetryContext> telemetryContext = nullptr;
     std::unordered_map<TelemetryType, std::unique_ptr<TelemetryWorker>> sensors;

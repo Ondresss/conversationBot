@@ -13,6 +13,7 @@ public:
     void run(std::stop_token stopToken) override;
     void handleClient(std::shared_ptr<Client> client) override;
     void disconnectAllClients() override;
+    static std::shared_ptr<TelemetryServer> loadFromConfig(const std::string& configPath);
 private:
     std::vector<TelemetryType> recieveAvailableSensorsTCP(const std::shared_ptr<Client>& client);
     void sendTelemetryStatusTCP(const std::shared_ptr<Client>& client, const TelemetryServerStatusHeader& header);

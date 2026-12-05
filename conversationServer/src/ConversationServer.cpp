@@ -6,7 +6,6 @@
 
 #include "../headers/ClientConversationHeader.h"
 #include <cstdlib>
-#include <execution>
 #include <iostream>
 #include <memory>
 #include <spdlog/spdlog.h>
@@ -19,7 +18,7 @@ ConversationServer::ConversationServer(ServerInfo serverInfo,
     std::shared_ptr<LLMGateway> llmGateway_,
     const TextToSpeechConverter::ConfigParams& ttsParams_,
     SessionParams sessionParams,
-    std::shared_ptr<SharedContext> context) : AbstractServer(serverInfo, context) {
+    std::shared_ptr<SharedContext> context,int noWorkers) : AbstractServer(serverInfo, context), noWorkers(noWorkers) {
     this->speechToTextConverter = std::make_unique<SpeechToTextConverter>(modelPath);
     this->llmGateway = std::move(llmGateway_);
     this->textToSpeechConverter = std::make_unique<TextToSpeechConverter>(ttsParams_);
@@ -110,16 +109,11 @@ void ConversationServer::handleClient(std::shared_ptr<Client> client) {
                         this->sendEmptyResponse(client,audioBuffer);
                         continue;
                     }
-                    if(this->context->getImageServerContext()->isActive()) {
-                        if((this->sessionParams.triggerWordMechanism == TriggerWordMechanism::WORD && this->containsTriggerWord(currentText)) || this->sessionParams.triggerWordMechanism == TriggerWordMechanism::IGNORE) {
-                            this->releaseWorkers(client);
-                            this->context->getConversationServerContext()->setSpeechToTextOutput(currentText);
-                            client->getClientSync().waitForFinishedWork();
-                            spdlog::debug("ConversationServer -> done waiting for finished work");
-                        }
-                    } else {
-                        spdlog::warn("ImageServerContext is not active for client [id={}]", client->getId());
+                    if(this->noWorkers >= 1) {
+                        this->releaseWorkers(client);
+                        client->getClientSync().waitForFinishedWork();
                     }
+                    this->context->getConversationServerContext()->setSpeechToTextOutput(client,currentText);
                     LLMPrompt prompt(this->context);
                     LLMPrompt::LLMPromtStructure promptStructure = std::move(prompt.finalizePrompt(client));
                     std::string promptText = promptStructure.toString();

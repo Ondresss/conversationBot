@@ -13,7 +13,7 @@ OrientationData IMUSensor::calculateOrientationAngles() {
 
 void IMUSensor::update() {
     auto data = this->calculateOrientationAngles();
-    this->telemetryContext->updateOrientation(data);
+    this->telemetryContext->update(data);
     float sleepTime = 1.0f / this->sensorConfig->updateRateHz;
     lguSleep(sleepTime);
 }

@@ -7,6 +7,12 @@ struct OrientationData {
     float yaw;
 };
 
+struct BarometerData {
+    float pressure;
+    float temperature;
+};
+
 struct TelemetryData {
     OrientationData orientationData;
+    BarometerData barometerData;
 };

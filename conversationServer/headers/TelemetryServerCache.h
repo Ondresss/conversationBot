@@ -29,7 +29,10 @@ public:
         return nullptr;
     }
 
+    void switchActiveState(bool state) { this->active = state; }
+    bool isActive() const { return active; }
 private:
     std::unordered_map<std::size_t, std::shared_ptr<TelemetryClientData>> cache;
     mutable std::shared_mutex mtx;
+    std::atomic<bool> active = false;
 };

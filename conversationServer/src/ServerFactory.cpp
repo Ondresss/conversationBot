@@ -13,6 +13,11 @@ std::vector<std::shared_ptr<AbstractServer>> ServerFactory::createActiveServers(
     } else {
         spdlog::warn("ServerFactory -> createActiveServers: No image server configured or active.");
     }
+    if(config.contains("telemetryServer") && config["telemetryServer"]["active"]) {
+        activeServers.push_back(TelemetryServer::loadFromConfig(this->configPath));
+    } else {
+        spdlog::warn("ServerFactory -> createActiveServers: No telemetry server configured or active.");
+    }
     activeServers.push_back(ConversationServer::loadFromConfig(this->configPath));
     return activeServers;
 }

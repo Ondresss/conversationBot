@@ -11,16 +11,11 @@
 #include <ncurses.h>
 #undef OK
 #include <spdlog/spdlog.h>
-
+#include "TelemetryType.h"
 #include "SensorConfig.h"
 
-enum class SensorType {
-    None = 0,
-    IMU
-};
-
 struct SelectedSensorInfo {
-    SensorType type{SensorType::None};
+    TelemetryType type{TelemetryType::NONE};
     std::string name{"None"};
     bool isConfigured{false};
     std::shared_ptr<BaseSensorConfig> config{nullptr};
@@ -37,7 +32,7 @@ public:
         return selectedSensors;
     }
 
-    [[nodiscard]] std::shared_ptr<BaseSensorConfig> getConfig(SensorType type) const {
+    [[nodiscard]] std::shared_ptr<BaseSensorConfig> getConfig(TelemetryType type) const {
         for (const auto& sensor : selectedSensors) {
             if (sensor.type == type) {
                 return sensor.config;
@@ -49,9 +44,9 @@ public:
 private:
     std::vector<SelectedSensorInfo> selectedSensors{};
 
-    bool hasSensor(SensorType type) const;
-    void removeSensor(SensorType type);
-    SelectedSensorInfo* findSensor(SensorType type);
+    bool hasSensor(TelemetryType type) const;
+    void removeSensor(TelemetryType type);
+    SelectedSensorInfo* findSensor(TelemetryType type);
     void configure(std::shared_ptr<BaseSensorConfig> cfg);
     void configureImu(std::shared_ptr<IMUSensorConfig> cfg);
 

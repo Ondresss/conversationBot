@@ -1,17 +1,17 @@
 #include "../headers/SensorMenu.h"
 
-bool SensorMenu::hasSensor(SensorType type) const {
+bool SensorMenu::hasSensor(TelemetryType type) const {
     return std::any_of(selectedSensors.begin(), selectedSensors.end(),
                        [type](const SelectedSensorInfo& s) { return s.type == type; });
 }
 
-SelectedSensorInfo* SensorMenu::findSensor(SensorType type) {
+SelectedSensorInfo* SensorMenu::findSensor(TelemetryType type) {
     auto it = std::find_if(selectedSensors.begin(), selectedSensors.end(),
                            [type](const SelectedSensorInfo& s) { return s.type == type; });
     return (it != selectedSensors.end()) ? &(*it) : nullptr;
 }
 
-void SensorMenu::removeSensor(SensorType type) {
+void SensorMenu::removeSensor(TelemetryType type) {
     selectedSensors.erase(
         std::remove_if(selectedSensors.begin(), selectedSensors.end(),
                        [type](const SelectedSensorInfo& s) { return s.type == type; }),
@@ -33,16 +33,16 @@ void SensorMenu::draw() {
 
         if (choice == 0) {
             std::shared_ptr<IMUSensorConfig> imuCfg = nullptr;
-            auto info = this->findSensor(SensorType::IMU);
+            auto info = this->findSensor(TelemetryType::IMU);
             if(info && info->isConfigured) {
                 imuCfg = std::dynamic_pointer_cast<IMUSensorConfig>(info->config);
             } else {
                 imuCfg = std::make_shared<IMUSensorConfig>();
             }
             this->configure(imuCfg);
-            this->removeSensor(SensorType::IMU);
+            this->removeSensor(TelemetryType::IMU);
             SelectedSensorInfo infoNew;
-            infoNew.type = SensorType::IMU;
+            infoNew.type = TelemetryType::IMU;
             infoNew.name = "IMU";
             infoNew.isConfigured = true;
             infoNew.config = imuCfg;
@@ -55,7 +55,7 @@ void SensorMenu::draw() {
                          imuCfg->magRangeUT,
                          selectedSensors.size());
         } else if (choice == 1) {
-            this->removeSensor(SensorType::IMU);
+            this->removeSensor(TelemetryType::IMU);
             spdlog::info("Removed IMU. Total sensors: {}", selectedSensors.size());
         } else if (choice == 2) {
             selectedSensors.clear();

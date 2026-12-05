@@ -37,6 +37,9 @@ int AbstractServer::getActiveFd(std::shared_ptr<Client> client) {
         case ServerType::Image:
             activeFd = client->getDescriptors().videoFd;
             break;
+        case ServerType::Telemetry:
+            activeFd = client->getDescriptors().telemetryFd;
+            break;
         case ServerType::Unknown:
             throw std::runtime_error("AbstractServer::authenticateClient: Unknown server type");
     }
@@ -45,16 +48,6 @@ int AbstractServer::getActiveFd(std::shared_ptr<Client> client) {
 
 void AbstractServer::authenticateClient(std::shared_ptr<Client> client) {
     int activeFd = this->getActiveFd(client);
-    switch (this->serverSocket->getServerInfo().type) {
-        case ServerType::Conversation:
-            activeFd = client->getDescriptors().audioFd;
-            break;
-        case ServerType::Image:
-            activeFd = client->getDescriptors().videoFd;
-            break;
-        case ServerType::Unknown:
-            throw std::runtime_error("AbstractServer::authenticateClient: Unknown server type");
-    }
     ssize_t totalHeaderBytes = sizeof(ClientAuthHeader);
     ClientAuthHeader authHeader{};
     ssize_t bytesLeft = totalHeaderBytes;

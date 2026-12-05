@@ -124,20 +124,9 @@ RUN find /usr/local \
     -name OpenCVConfig.cmake \
     -print
 
-RUN cmake -S . -B build \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DBOOST_ROOT=/opt/boost \
-    -DBoost_ROOT=/opt/boost \
-    -DBoost_NO_SYSTEM_PATHS=ON \
-    -DCMAKE_PREFIX_PATH=/usr/local:/opt/boost \
-    -DOpenCV_DIR=/usr/local/lib/cmake/opencv4 && \
-cmake --build build \
-    --parallel "$(nproc)"
-
 RUN wget -q https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz -O /tmp/piper.tar.gz && \
     tar -xzf /tmp/piper.tar.gz -C /opt/ && \
     rm /tmp/piper.tar.gz
 
 ENV PATH="/opt/piper:$PATH"
 
-CMD ["./build/conversationServer"]

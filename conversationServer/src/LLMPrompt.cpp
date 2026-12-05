@@ -18,11 +18,22 @@ LLMPrompt::LLMPromtStructure LLMPrompt::finalizePrompt(const std::shared_ptr<Cli
     } else {
         spdlog::warn("Image server is not active -> Camera input is not available");
     }
+    if(this->context->getTelemetryServerContext()->isActive()) {
+        auto telemetryData = this->context->getTelemetryServerContext()->getTelemetryData(client);
+        if(telemetryData) {
+            ss << "[TELEMETRY INPUT]: ";
+            ss << telemetryData->toString();
+        } else {
+            spdlog::warn("No telemetry data available for client [id={}]", client->getId());
+        }
+    } else {
+        spdlog::warn("Telemetry server is not active -> Telemetry input is not available");
+    }
     promptStructure.cameraViewText = std::make_tuple(ss.str(), 6);
     ss.str("");
     ss.clear();
     ss << "[CONVERSATION INPUT]: ";
-    ss << " " << this->context->getConversationServerContext()->getSpeechToTextOutput();
+    ss << " " << this->context->getConversationServerContext()->getSpeechToTextOutput(client);
 
     promptStructure.conversationText = std::make_tuple(ss.str(), 1);
     return promptStructure;

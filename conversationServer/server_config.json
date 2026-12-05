@@ -35,6 +35,11 @@
     "port": 9999,
     "ip": "0.0.0.0"
   },
+  "telemetryServer": {
+    "port": 9997,
+    "ip": "0.0.0.0",
+    "active": true
+  },
   "imageServer": {
     "active": false,
     "port": 9998,

@@ -30,7 +30,7 @@ public:
     : descriptors(std::move(descriptors)), clientIP(ip), port(port) {
         this->id = 0x0;
     }
-    Client() = default;
+    Client() : descriptors({-1,-1,-1}), clientIP(""), port(-1), id(0x0) {}
     [[nodiscard]] const std::string& getIP() const { return clientIP; }
     [[nodiscard]] std::size_t getId() const { return id; }
     [[nodiscard]] int getPort() const { return port; }
@@ -48,15 +48,12 @@ public:
     void setPort(int port_) { this->port = port_; }
     void setID(uint64_t id_) { this->id = id_; }
     void setImageServerDescriptor(int fd) { 
-        if(this->descriptors.videoFd != -1) throw std::runtime_error("Client " + std::to_string(this->getId()) + "already has active descriptor");
         this->descriptors.videoFd = fd;
     }
     void setAudioServerDescriptor(int fd) { 
-        if(this->descriptors.audioFd != -1) throw std::runtime_error("Client " + std::to_string(this->getId()) + "already has active descriptor");
         this->descriptors.audioFd = fd;
     }
     void setTelemetryServerDescriptor(int fd) { 
-        if(this->descriptors.telemetryFd != -1) throw std::runtime_error("Client " + std::to_string(this->getId()) + "already has active descriptor");
         this->descriptors.telemetryFd = fd; 
     }
     void startUptimeMeasurement() { this->startTime = std::chrono::steady_clock::now(); }
@@ -70,7 +67,7 @@ public:
 private:
     std::chrono::steady_clock::time_point startTime;
     std::shared_mutex mutex;
-    Descriptor descriptors{};
+    Descriptor descriptors{.audioFd = -1, .videoFd = -1, .telemetryFd = -1};
     std::string clientIP;
     int port = -1;
     std::size_t id = 0;

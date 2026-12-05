@@ -44,7 +44,7 @@ public:
         std::shared_ptr<LLMGateway> llmGateway_,
         const TextToSpeechConverter::ConfigParams& ttsParams_,
         SessionParams params,
-        std::shared_ptr<SharedContext> context = nullptr);
+        std::shared_ptr<SharedContext> context = nullptr,int noWorkers = 1);
 
     void run(std::stop_token stopToken) override;
     void handleClient(std::shared_ptr<Client> client) override;
@@ -60,7 +60,7 @@ private:
     std::unique_ptr<SpeechToTextConverter> speechToTextConverter = nullptr;
     std::unique_ptr<TextToSpeechConverter> textToSpeechConverter = nullptr;
     SessionParams sessionParams{};
-
+    int noWorkers = 1;
     void releaseWorkers(std::shared_ptr<Client>& client);
     bool containsTriggerWord(const std::string& text);
 };

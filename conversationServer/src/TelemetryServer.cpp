@@ -45,36 +45,69 @@ std::vector<TelemetryType> TelemetryServer::recieveAvailableSensorsTCP(const std
 
 }
 
+void TelemetryServer::disconnectAllClients() {
+    const auto& clients = this->context->getClientRegistry();
+    clients->forEachClient([this](const std::shared_ptr<Client>& client) {
+        client->disconnect(ServerType::Telemetry);
+    });
+    clients->clearRegistry();
+    spdlog::info("ImageServer::disconnectAllClients(): All clients disconnected");
+}
+
+std::shared_ptr<TelemetryServer> TelemetryServer::loadFromConfig(const std::string& configPath) {
+    std::ifstream configFile(configPath);
+    std::stringstream ss;
+    ss << configFile.rdbuf();
+    nlohmann::json config = nlohmann::json::parse(ss.str());
+    if(!config.contains("telemetryServer")) {
+        throw std::runtime_error("TelemetryServer::loadFromConfig(): No telemetry server configuration found in config file");
+    }
+    ServerInfo serverInfo;
+    serverInfo.type = ServerType::Telemetry;
+    serverInfo.port = config["telemetryServer"]["port"];
+    return std::make_shared<TelemetryServer>(serverInfo);
+}
 
 std::shared_ptr<TelemetryClientData> TelemetryServer::recieveTelemetryDataTCP(const std::shared_ptr<Client>& client) {
-    TelemetryClientDataHeader header;
-    ssize_t headerBytesToReceive = sizeof(TelemetryClientDataHeader);
+    TelemetryClientDataHeader header{};
+    const ssize_t totalHeaderBytes = static_cast<ssize_t>(sizeof(TelemetryClientDataHeader));
+    ssize_t headerBytesReceived = 0;
     char* headerData = reinterpret_cast<char*>(&header);
-    while(headerBytesToReceive > 0) {
+    while (headerBytesReceived < totalHeaderBytes) {
         ssize_t receivedBytes = recv(client->getDescriptors().telemetryFd,
-                                    headerData + (sizeof(TelemetryClientDataHeader) - headerBytesToReceive),
-                                    headerBytesToReceive,
-                                    0);
-        if(receivedBytes <= 0) {    
-            throw std::runtime_error("TelemetryClient: receive telemetry data header failed (server disconnected or error)");
+                                     headerData + headerBytesReceived,
+                                     totalHeaderBytes - headerBytesReceived,
+                                     0);
+        if (receivedBytes <= 0) {
+            throw std::runtime_error("TelemetryServer: receive telemetry data header failed (client disconnected or error)");
         }
-        headerBytesToReceive -= receivedBytes;
+        headerBytesReceived += receivedBytes;
     }
-    spdlog::debug("TelemetryClient: Received telemetry data header with dataSize={}",
-    header.dataSize);
-    TelemetryData data;
-    ssize_t dataBytesToReceive = header.dataSize;
+
+    if (header.dataSize != sizeof(TelemetryData)) {
+        throw std::runtime_error(
+            "TelemetryServer: dataSize mismatch (header=" + std::to_string(header.dataSize) +
+            ", expected=" + std::to_string(sizeof(TelemetryData)) + ")"
+        );
+    }
+
+    spdlog::debug("TelemetryServer: Received telemetry data header with dataSize={}", header.dataSize);
+
+    TelemetryData data{};
+    const ssize_t totalDataBytes = static_cast<ssize_t>(sizeof(TelemetryData));
+    ssize_t dataBytesReceived = 0;
     char* dataPtr = reinterpret_cast<char*>(&data);
-    while(dataBytesToReceive > 0) {
+    while (dataBytesReceived < totalDataBytes) {
         ssize_t receivedBytes = recv(client->getDescriptors().telemetryFd,
-                                    dataPtr + (sizeof(TelemetryData) - dataBytesToReceive),
-                                    dataBytesToReceive,
-                                    0);
-        if(receivedBytes <= 0) {
-            throw std::runtime_error("TelemetryClient: receive telemetry data failed (server disconnected or error)");
+                                     dataPtr + dataBytesReceived,
+                                     totalDataBytes - dataBytesReceived,
+                                     0);
+        if (receivedBytes <= 0) {
+            throw std::runtime_error("TelemetryServer: receive telemetry data failed (client disconnected or error)");
         }
-        dataBytesToReceive -= receivedBytes;
+        dataBytesReceived += receivedBytes;
     }
+
     return std::make_shared<TelemetryClientData>(data);
 }
 
@@ -82,6 +115,7 @@ std::shared_ptr<TelemetryClientData> TelemetryServer::recieveTelemetryDataTCP(co
 void TelemetryServer::handleClient(std::shared_ptr<Client> client) {
     auto clientRegistry = this->context->getClientRegistry();
     auto telemetryServerContext = this->context->getTelemetryServerContext();
+    telemetryServerContext->switchActiveState(true);
     try {
         std::vector<TelemetryType> availableSensors = this->recieveAvailableSensorsTCP(client);
         if(availableSensors.empty()) {
@@ -98,8 +132,9 @@ void TelemetryServer::handleClient(std::shared_ptr<Client> client) {
             client->getClientSync().acquireWorkerGate();
             ScopeLatchGuard latchGuard(*client);
             this->sendTelemetryStatusTCP(client, statusHeader);
+            spdlog::info("TelemetryServer: Sent telemetry status to client {}: status={}, type={}", client->getId(), static_cast<int>(statusHeader.status), static_cast<int>(statusHeader.type));
             auto telemetryData = this->recieveTelemetryDataTCP(client);
-            spdlog::info("TelemetryServer: Received telemetry data from client {}: timestamp={}, data: \n", client->getId(), telemetryData->toString());
+            spdlog::info("TelemetryServer: Received telemetry data from client {}: data={}, timestamp={}", client->getId(), telemetryData->toString(), telemetryData->timeStamp);
             telemetryServerContext->updateTelemetryData(client, telemetryData);
         }
     } catch(const std::exception& e) {

@@ -60,12 +60,15 @@ add_executable(conversationBot
         headers/TelemetryType.h
         headers/TelemetryData.h
         headers/TelemetryClient.h
+        src/TelemetryClient.cpp
         headers/IWorker.h
         headers/ISensor.h
         headers/TelemetryServerStatusHeader.h
         headers/TelemetryAvailabilityHeader.h
         headers/SensorMenu.h
         src/SensorMenu.cpp
+        src/LPS22HBSensor.cpp
+        headers/LPS22HBSensor.h
         ${PERIPHERY_C_SOURCES}
 )
 

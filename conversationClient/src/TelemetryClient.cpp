@@ -1,4 +1,5 @@
 #include "../headers/TelemetryClient.h"
+#include <spdlog/spdlog.h>
 
 
 
@@ -35,16 +36,25 @@ void TelemetryClient::sendTelemetryDataTCP(const TelemetryData& data) const {
 }
 
 void TelemetryClient::runFetchMode() {
+    spdlog::info("TelemetryClient: Entering FETCH mode");
     while(true) {
         auto serverStatusHeader = this->recieveServerStatusHeaderTCP();
+        spdlog::debug("TelemetryClient: Received server status header with type={} and status={}", static_cast<int>(serverStatusHeader.type), static_cast<int>(serverStatusHeader.status));
         if(serverStatusHeader.status == TelemetryServerStatusType::ERROR) {
             throw std::runtime_error("TelemetryClient: Server responded with ERROR status header during FETCH mode");
         }
         if(serverStatusHeader.type != TelemetryServerControlType::FETCH) {
             throw std::runtime_error("TelemetryClient: Server responded with unexpected control type during FETCH mode");
         }
-        TelemetryData data = this->telemetryHandler->fetchData();
+        auto data = this->telemetryHandler->fetchData();
+        spdlog::debug("TelemetryClient: Fetched telemetry data: orientation (roll={}, pitch={}, yaw={}), barometer (pressure={}, temperature={})",
+                     data.orientationData.roll,
+                     data.orientationData.pitch,
+                     data.orientationData.yaw,
+                     data.barometerData.pressure,
+                     data.barometerData.temperature);
         this->sendTelemetryDataTCP(data);
+        spdlog::debug("TelemetryClient: Sent telemetry data to server");
     }
 }
 
