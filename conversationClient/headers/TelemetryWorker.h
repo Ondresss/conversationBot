@@ -18,8 +18,7 @@ public:
     void fetchFromSensor();
     void start() override;
     void stop() override;
-    void fetchLoop() override;
+    void work() override;
 private:
     std::unique_ptr<ISensor> sensor = nullptr;
-    std::unique_ptr<std::thread> workerThread = nullptr;
 };

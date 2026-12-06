@@ -13,6 +13,11 @@ find_package(Curses REQUIRED)
 pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0)
 pkg_check_modules(GSTREAMER_APP REQUIRED IMPORTED_TARGET gstreamer-app-1.0)
 
+
+add_subdirectory(modules/devConfigLgpio)
+add_subdirectory(modules/lcd1in28)
+add_subdirectory(modules/lcdRenderer)
+
 include_directories(${CURSES_INCLUDE_DIR})
 
 set(PERIPHERY_SRC_DIR "src/periphery")      
@@ -69,6 +74,10 @@ add_executable(conversationBot
         src/SensorMenu.cpp
         src/LPS22HBSensor.cpp
         headers/LPS22HBSensor.h
+        src/DisplayHandler.cpp
+        headers/DisplayHandler.h
+        src/DisplayWorker.cpp
+        headers/DisplayWorker.h
         ${PERIPHERY_C_SOURCES}
 )
 
@@ -89,4 +98,7 @@ target_link_libraries(conversationBot PRIVATE
         ${GSTREAMER_APP_LIBRARIES}
         lgpio
         m
+        lcdRenderer
+        lcd1in28
+        dev_config
 )

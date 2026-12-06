@@ -8,12 +8,12 @@ void TelemetryWorker::start() {
     this->running = true;
     
     this->workerThread = std::make_unique<std::thread>([this]() {
-        this->fetchLoop();
+        this->work();
     });
 }
 
 
-void TelemetryWorker::fetchLoop() {
+void TelemetryWorker::work() {
     while (this->running) {
         this->fetchFromSensor();
     }

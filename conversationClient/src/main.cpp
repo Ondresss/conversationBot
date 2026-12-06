@@ -14,6 +14,9 @@
 #include "../headers/CameraClient.h"
 #include "../headers/TelemetryHandler.h"
 #include "../headers/TelemetryClient.h"
+#include "../modules/lcdRenderer/LcdRenderer.h"
+#include "../modules/lcd1in28/Lcd1in28.h"
+#include "../headers/DisplayHandler.h"
 int main(int argc,const char** argv) {
     #ifdef __linux_specific__
     setenv("PIPEWIRE_RATE", "16000", 0);
@@ -83,11 +86,14 @@ int main(int argc,const char** argv) {
             spdlog::error("Sensor menu is not enabled, but sensor server IP and port are provided. Sensor menu must be enabled to use sensor server.");
             throw std::runtime_error("Sensor menu is not enabled, but sensor server IP and port are provided. Sensor menu must be enabled to use sensor server.");    
         }
+        DevConfigLgpio devConfig(DisplaySpiConfig{0, 0, 20000000, 0}, DisplayPinConfig{0, 24, 27, 23});
+        Lcd1In28 lcd(devConfig);
+        std::shared_ptr<DisplayHandler> displayHandler = std::make_shared<DisplayHandler>(std::make_shared<LcdRenderer>(lcd));
         ServerInfo conversationServerInfo{ip,port};
         std::shared_ptr<AbstractClient> conversationClient = std::make_shared<ConversationClient>(conversationServerInfo, handler);
         std::shared_ptr<AbstractClient> imageClient = std::make_shared<CameraClient>(ServerInfo{imageIp,imagePort},cameraParams);
         std::shared_ptr<AbstractClient> telemetryClient = std::make_shared<TelemetryClient>(ServerInfo{sensorIp,sensorPort},telemetryHandler);
-        ConversationBot bot({conversationClient, imageClient, telemetryClient});
+        ConversationBot bot({conversationClient, imageClient, telemetryClient}, displayHandler);
         bot.run();
     } catch (std::exception& e) {
         spdlog::error("Main() -> Exception occured exiting because {}",e.what());
