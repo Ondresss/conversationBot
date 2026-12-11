@@ -9,12 +9,6 @@
 
 std::size_t LcdRenderer::nextImageID = 0;
 
-
-struct Point2D {
-    int x;
-    int y;
-};
-
 LcdRenderer::LcdRenderer(Lcd1In28& lcd)
     : lcd_(lcd),
       framebuffer_(
@@ -32,7 +26,7 @@ void LcdRenderer::init() {
 }
 
 
-std::size_t LcdRenderer::loadImage(const std::string& filePath) {
+LoadedImage LcdRenderer::loadImage(const std::string& filePath) {
     int w = 0;
     int h = 0;
     int channels = 0;
@@ -65,7 +59,7 @@ std::size_t LcdRenderer::loadImage(const std::string& filePath) {
 
     const std::size_t id = nextImageID++;
     sprites_[id] = std::move(sprite);
-    return id;
+    return LoadedImage{id, w, h};
 }
 
 void LcdRenderer::drawImage(std::size_t imageID, int x, int y) {
@@ -102,6 +96,51 @@ void LcdRenderer::drawImage(std::size_t imageID, int x, int y) {
             }
             framebuffer_[dstIdx] = sprite.pixels[srcIdx];
         }
+    }
+}
+
+void LcdRenderer::drawChar(int x, int y, char c, uint16_t colorRgb565, int scale, const sFONT& font) {
+    if (scale < 1) {
+        scale = 1;
+    }
+
+    if (static_cast<unsigned char>(c) < 32U || static_cast<unsigned char>(c) > 126U) {
+        c = ' ';
+    }
+
+    const std::size_t charIndex = static_cast<std::size_t>(c - ' ');
+    const std::size_t bytesPerRow = (static_cast<std::size_t>(font.Width) + 7U) / 8U;
+    const std::size_t glyphOffset = charIndex * static_cast<std::size_t>(font.Height) * bytesPerRow;
+
+    for (uint16_t row = 0; row < font.Height; ++row) {
+        for (uint16_t col = 0; col < font.Width; ++col) {
+            const std::size_t byteIdx = glyphOffset + static_cast<std::size_t>(row) * bytesPerRow + (col / 8U);
+            const uint8_t rowByte = font.table[byteIdx];
+            const uint8_t mask = static_cast<uint8_t>(0x80U >> (col % 8U));
+
+            if ((rowByte & mask) != 0U) {
+                const int px = x + static_cast<int>(col) * scale;
+                const int py = y + static_cast<int>(row) * scale;
+
+                for (int dy = 0; dy < scale; ++dy) {
+                    for (int dx = 0; dx < scale; ++dx) {
+                        setPixel(px + dx, py + dy, colorRgb565);
+                    }
+                }
+            }
+        }
+    }
+}
+
+void LcdRenderer::drawText(int x, int y, const std::string& text, uint16_t colorRgb565, int scale, const sFONT& font) {
+    if (scale < 1) {
+        scale = 1;
+    }
+
+    int cursorX = x;
+    for (char c : text) {
+        drawChar(cursorX, y, c, colorRgb565, scale, font);
+        cursorX += static_cast<int>(font.Width) * scale;
     }
 }
 

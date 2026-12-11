@@ -17,6 +17,8 @@ pkg_check_modules(GSTREAMER_APP REQUIRED IMPORTED_TARGET gstreamer-app-1.0)
 add_subdirectory(modules/devConfigLgpio)
 add_subdirectory(modules/lcd1in28)
 add_subdirectory(modules/lcdRenderer)
+add_subdirectory(modules/i2cBus)
+add_subdirectory(modules/touchHandler)
 
 include_directories(${CURSES_INCLUDE_DIR})
 
@@ -101,4 +103,6 @@ target_link_libraries(conversationBot PRIVATE
         lcdRenderer
         lcd1in28
         dev_config
+        i2cBus
+        touchHandler
 )

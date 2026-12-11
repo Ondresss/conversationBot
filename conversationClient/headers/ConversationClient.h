@@ -21,7 +21,7 @@
 #include "ClientAuthHeader.h"
 #include "ClientConversationHeader.h"
 #include "ServerStatus.h"
-
+#include "SignalContext.h"
 class ConversationClient : public AbstractClient {
 public:
     ConversationClient(ServerInfo serverInfo, std::shared_ptr<AudioHandler> audioHandler) : AbstractClient(serverInfo), audioHandler(std::move(audioHandler)) {};

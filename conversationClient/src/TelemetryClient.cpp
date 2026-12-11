@@ -63,6 +63,9 @@ void TelemetryClient::run() {
     try {
         if(!this->telemetryHandler) throw std::runtime_error("TelemetryClient: telemetryHandler is null");
         this->connectToServer();
+        auto& sc = SignalContext::getInstance();
+        ClientSignal cs = {.active = true};
+        sc.setSignal(SignalClient::TELEMETRY, cs);
         spdlog::info("Telemetry client running...");
         this->sendAvailableSensorsTCP();
         TelemetryServerStatusHeader statusHeader = this->recieveServerStatusHeaderTCP();

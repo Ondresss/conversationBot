@@ -10,6 +10,9 @@
 #include <vector>
 #include "IRenderer.h"
 #include <spdlog/spdlog.h>
+#include "Fonts/fonts.h"
+
+
 struct SpriteRgb565 {
     int width = 0;
     int height = 0;
@@ -17,13 +20,21 @@ struct SpriteRgb565 {
     std::vector<uint8_t> alpha;
 };
 
+struct LoadedImage {
+    std::size_t id;
+    int width;
+    int height;
+};
+
 class LcdRenderer : public IRenderer {
 public:
     explicit LcdRenderer(Lcd1In28& lcd);
 
     void clear(uint16_t colorRgb565);
-    std::size_t loadImage(const std::string& filePath); 
+    LoadedImage loadImage(const std::string& filePath); 
     void drawImage(std::size_t imageID, int x, int y);
+    void drawText(int x, int y, const std::string& text, uint16_t colorRgb565, int scale, const sFONT& font);
+    void drawChar(int x, int y, char c, uint16_t colorRgb565, int scale, const sFONT& font);
     void init();
     void setPixel(int x, int y, uint16_t colorRgb565);
     void finishDraw() const;

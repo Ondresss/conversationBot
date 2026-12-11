@@ -9,6 +9,9 @@
 void ConversationClient::run() {
     if (!this->audioHandler) throw std::runtime_error("ConversationBot::run(): audioHandler is null");
     this->connectToServer();
+    auto& signalContext = SignalContext::getInstance();
+    ClientSignal cs = {.active = true};
+    signalContext.setSignal(SignalClient::CONVERSATION,cs);
     this->audioHandler->startRecording();
     this->audioHandler->startPlayback();
     int noSilencePackets = 0;

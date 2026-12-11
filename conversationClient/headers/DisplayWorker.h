@@ -11,10 +11,18 @@
 #include <string>
 #include <unordered_map>
 #include <spdlog/spdlog.h>
-
+#include "../modules/lcdRenderer/Fonts/fonts.h"
+#include "../modules/touchHandler/TouchHandler.h"
+#include "SignalContext.h"
 class DisplayWorker : public IWorker {
 public:
-    explicit DisplayWorker(std::shared_ptr<LcdRenderer> renderer);
+    explicit DisplayWorker(std::shared_ptr<LcdRenderer> renderer,
+                           std::shared_ptr<TouchHandler> touchHandler = nullptr)
+        : lcdRenderer(std::move(renderer)), touchHandler(std::move(touchHandler)) {
+        if (!lcdRenderer) {
+            throw std::invalid_argument("DisplayWorker: lcdRenderer cannot be null");
+        }
+    }
     ~DisplayWorker() override;
 
     void start() override;
@@ -25,8 +33,15 @@ private:
     void init();
     void updateDisplay();
     void renderFrame();
+    void pollEvents();
+
+    void drawMainScene();
+    void drawConnectionsScene();
 
     std::shared_ptr<LcdRenderer> lcdRenderer = nullptr;
-    std::unordered_map<std::string, std::size_t> assetMap;
+    std::unordered_map<std::string, LoadedImage> assetMap;
     std::atomic<bool> running{false};
+    std::shared_ptr<TouchHandler> touchHandler = nullptr;
+    uint8_t currentScene = 0;
+    static constexpr uint8_t kSceneCount = 2;
 };

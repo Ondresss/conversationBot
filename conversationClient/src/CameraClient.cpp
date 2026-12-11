@@ -42,6 +42,9 @@ void CameraClient::run() {
     try {
         if(!this->cameraHandler) throw std::runtime_error("CameraClient: cameraHandler is null");
         this->connectToServer();
+        auto& sc = SignalContext::getInstance();
+        ClientSignal cs = {.active = true};
+        sc.setSignal(SignalClient::CAMERA, cs);
         spdlog::info("Camera client running...");
         this->cameraHandler->startCapture();
         ServerImageControlHeader header;

@@ -10,6 +10,7 @@
 #include <optional>
 #include "ClientImageHeader.h"
 #include <sys/socket.h>
+#include "SignalContext.h"
 class CameraClient : public AbstractClient {
 public:
     CameraClient(ServerInfo info,CameraHandler::CameraHandlerParams params);

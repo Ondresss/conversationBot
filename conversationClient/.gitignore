@@ -8,3 +8,6 @@ bin/
 modules/devConfigLgpio/build/
 modules/lcd1in28/build/
 modules/lcdRenderer/build/
+modules/ina219/build
+modules/touchHandler/build
+modules/i2cBus/build

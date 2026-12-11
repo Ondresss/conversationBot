@@ -6,6 +6,7 @@
 #include "TelemetryAvailabilityHeader.h"
 #include "TelemetryServerStatusHeader.h"
 #include "TelemetryClientDataHeader.h"
+#include "SignalContext.h"
 class TelemetryClient : public AbstractClient {
 public:
     explicit TelemetryClient(ServerInfo info,std::shared_ptr<TelemetryHandler> handler) : AbstractClient(info), telemetryHandler(handler) {

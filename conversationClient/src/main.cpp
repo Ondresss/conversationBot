@@ -1,5 +1,6 @@
 #include <iostream>
 #include <memory>
+#include <shared_mutex>
 #include <spdlog/spdlog.h>
 #include <utility>
 
@@ -88,7 +89,21 @@ int main(int argc,const char** argv) {
         }
         DevConfigLgpio devConfig(DisplaySpiConfig{0, 0, 20000000, 0}, DisplayPinConfig{0, 24, 27, 23});
         Lcd1In28 lcd(devConfig);
-        std::shared_ptr<DisplayHandler> displayHandler = std::make_shared<DisplayHandler>(std::make_shared<LcdRenderer>(lcd));
+        std::shared_ptr<std::mutex> mutex = std::make_shared<std::mutex>();
+        auto i2cBus = std::make_shared<I2CBus>(1, 0x15,mutex);
+
+        TouchHandlerConfig touchCfg{
+            .gpioChip = 0,
+            .tpRstPin = 6,
+            .tpIntPin = 16,
+            .minSwipePx = 35,
+            .releaseTimeoutMs = 70,
+            .pollIntervalMs = 8,
+            .emitTouchMove = false
+        };
+
+        auto touchHandler = std::make_shared<TouchHandler>(i2cBus, touchCfg);
+        std::shared_ptr<DisplayHandler> displayHandler = std::make_shared<DisplayHandler>(std::make_shared<LcdRenderer>(lcd), touchHandler);
         ServerInfo conversationServerInfo{ip,port};
         std::shared_ptr<AbstractClient> conversationClient = std::make_shared<ConversationClient>(conversationServerInfo, handler);
         std::shared_ptr<AbstractClient> imageClient = std::make_shared<CameraClient>(ServerInfo{imageIp,imagePort},cameraParams);
