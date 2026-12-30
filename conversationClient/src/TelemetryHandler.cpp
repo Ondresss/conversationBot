@@ -2,7 +2,7 @@
 
 void TelemetryHandler::startWorker(const std::tuple<TelemetryType, std::shared_ptr<BaseSensorConfig>>& sensor) {
     auto [type, config] = sensor;
-    this->sensors[type] = std::make_unique<TelemetryWorker>(sensor, this->telemetryContext);
+    this->sensors[type] = std::make_unique<TelemetryWorker>(sensor, this->telemetryContext,this->busFactory);
     this->sensors[type]->start();
     spdlog::info("TelemetryHandler: Started worker for sensor type {}", toStringTelemetryType(type));
 }
@@ -13,7 +13,7 @@ void TelemetryHandler::startWorkers() {
     }
 }
 
-TelemetryHandler::TelemetryHandler() : telemetryContext(std::make_shared<TelemetryContext>()) {
+TelemetryHandler::TelemetryHandler() : telemetryContext(std::make_shared<TelemetryContext>()),busFactory(std::make_shared<I2CBusFactory>()) {
     SensorMenu sensorMenu;
     sensorMenu.draw();
     auto selectedSensors = sensorMenu.getSelectedSensors();

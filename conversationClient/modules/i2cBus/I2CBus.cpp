@@ -14,9 +14,13 @@ void I2CBus::checkLgI2c(int rc, const char* func) {
     }
 }
 
-I2CBus::I2CBus(int bus, int address,std::shared_ptr<std::mutex> mutex, int flags)
-    : bus_(bus), address_(address),mutex(mutex) {
-    int h = lgI2cOpen(bus_, address_, flags);
+I2CBus::I2CBus(int bus, int address, std::shared_ptr<std::mutex> mutex, int flags)
+    : bus_(bus), address_(address), flags_(flags), mutex(mutex) {
+    if (!mutex) {
+        throw std::invalid_argument("I2CBus mutex must not be null");
+    }
+    std::lock_guard<std::mutex> lock(*mutex);
+    int h = lgI2cOpen(bus_, address_, flags_);
     this->checkLgI2c(h, "lgI2cOpen");
     handle_ = h;
 }
@@ -71,6 +75,9 @@ uint8_t I2CBus::readReg8(uint8_t reg) {
 
 uint16_t I2CBus::readReg16BE(uint8_t reg) {
     std::vector<uint8_t> data = this->readBlock(reg, 2);
+    if (data.size() < 2) {
+        throw std::runtime_error("readReg16BE: expected 2 bytes from I2C");
+    }
     return static_cast<uint16_t>((static_cast<uint16_t>(data[0]) << 8) | data[1]);
 }
 

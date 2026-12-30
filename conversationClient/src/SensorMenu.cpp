@@ -20,44 +20,74 @@ void SensorMenu::removeSensor(TelemetryType type) {
 
 void SensorMenu::draw() {
     while (true) {
-        std::string imuLabel = "IMU";
+        std::string imuLabel = hasSensor(TelemetryType::IMU) ? "IMU [configured]" : "IMU";
+        std::string inaLabel = hasSensor(TelemetryType::INA219) ? "INA219 [configured]" : "INA219";
+
         std::vector<std::string> sensorOptions = {
             imuLabel,
+            inaLabel,
             "Remove IMU",
+            "Remove INA219",
             "Clear All Sensors",
             "Done / Back"
         };
 
-        int choice = runSelectionMenu("Select / Manage Sensors (" + std::to_string(selectedSensors.size()) + " active)",
-                                      sensorOptions, 0);
+        int choice = runSelectionMenu(
+            "Select / Manage Sensors (" + std::to_string(selectedSensors.size()) + " active)",
+            sensorOptions, 0);
 
         if (choice == 0) {
             std::shared_ptr<IMUSensorConfig> imuCfg = nullptr;
             auto info = this->findSensor(TelemetryType::IMU);
-            if(info && info->isConfigured) {
+            if (info && info->isConfigured) {
                 imuCfg = std::dynamic_pointer_cast<IMUSensorConfig>(info->config);
-            } else {
+            }
+            if (!imuCfg) {
                 imuCfg = std::make_shared<IMUSensorConfig>();
             }
             this->configure(imuCfg);
             this->removeSensor(TelemetryType::IMU);
+
             SelectedSensorInfo infoNew;
             infoNew.type = TelemetryType::IMU;
             infoNew.name = "IMU";
             infoNew.isConfigured = true;
             infoNew.config = imuCfg;
             selectedSensors.push_back(std::move(infoNew));
-            
+
             spdlog::info("IMU configured (rate={}Hz, accel={}g, gyro={}dps, mag={}uT). Total sensors: {}",
-                         imuCfg->updateRateHz,
-                         imuCfg->accelRangeG,
-                         imuCfg->gyroRangeDPS,
-                         imuCfg->magRangeUT,
-                         selectedSensors.size());
+                         imuCfg->updateRateHz, imuCfg->accelRangeG, imuCfg->gyroRangeDPS,
+                         imuCfg->magRangeUT, selectedSensors.size());
         } else if (choice == 1) {
+            std::shared_ptr<INA219SensorConfig> inaCfg = nullptr;
+            auto info = this->findSensor(TelemetryType::INA219);
+            if (info && info->isConfigured) {
+                inaCfg = std::dynamic_pointer_cast<INA219SensorConfig>(info->config);
+            }
+            if (!inaCfg) {
+                inaCfg = std::make_shared<INA219SensorConfig>();
+                inaCfg->updateRateHz = 0.2f; // 1/5 Hz pro UPS HAT
+            }
+            this->configure(inaCfg);
+            this->removeSensor(TelemetryType::INA219);
+
+            SelectedSensorInfo infoNew;
+            infoNew.type = TelemetryType::INA219;
+            infoNew.name = "INA219";
+            infoNew.isConfigured = true;
+            infoNew.config = inaCfg;
+            selectedSensors.push_back(std::move(infoNew));
+
+            spdlog::info("INA219 configured (rate={}Hz, lV={}, uV={}). Total sensors: {}",
+                         inaCfg->updateRateHz, inaCfg->lVoltage, inaCfg->uVoltage,
+                         selectedSensors.size());
+        } else if (choice == 2) {
             this->removeSensor(TelemetryType::IMU);
             spdlog::info("Removed IMU. Total sensors: {}", selectedSensors.size());
-        } else if (choice == 2) {
+        } else if (choice == 3) {
+            this->removeSensor(TelemetryType::INA219);
+            spdlog::info("Removed INA219. Total sensors: {}", selectedSensors.size());
+        } else if (choice == 4) {
             selectedSensors.clear();
             spdlog::info("Cleared all sensors");
         } else {
@@ -69,20 +99,77 @@ void SensorMenu::draw() {
 void SensorMenu::configure(std::shared_ptr<BaseSensorConfig> cfg) {
     if (!cfg) {
         throw std::runtime_error("SensorMenu::configure() received null config");
-        return;
     }
 
     if (auto imuCfg = std::dynamic_pointer_cast<IMUSensorConfig>(cfg)) {
         this->configureImu(imuCfg);
         return;
     }
+    if (auto inaCfg = std::dynamic_pointer_cast<INA219SensorConfig>(cfg)) {
+        this->configureIna219(inaCfg);
+        return;
+    }
     spdlog::warn("SensorMenu::configure() received unsupported sensor config type");
 }
+
+void SensorMenu::configureIna219(std::shared_ptr<INA219SensorConfig> cfg) {
+    if (!cfg) {
+        throw std::runtime_error("SensorMenu::configureIna219() received null config");
+    }
+
+    while (true) {
+        std::vector<std::string> options = {
+            "Lower Voltage (0%): " + std::to_string(cfg->lVoltage) + " V",
+            "Upper Voltage (100%): " + std::to_string(cfg->uVoltage) + " V",
+            "Update Rate: " + std::to_string(cfg->updateRateHz) + " Hz",
+            "Calibration Preset: 16V / 5A (default)",
+            "Done / Back to Sensor Selection"
+        };
+
+        int choice = this->runSelectionMenu("INA219 Parameters", options, 0);
+
+        switch (choice) {
+            case 0: {
+                const std::vector<std::string> choices = { "3.0 V", "3.2 V", "3.3 V", "3.4 V" };
+                int idx = this->runSelectionMenu("Lower Voltage (1S)", choices, 2);
+                if (idx == 0) cfg->lVoltage = 3.0f;
+                else if (idx == 1) cfg->lVoltage = 3.2f;
+                else if (idx == 2) cfg->lVoltage = 3.3f;
+                else if (idx == 3) cfg->lVoltage = 3.4f;
+                break;
+            }
+            case 1: {
+                const std::vector<std::string> choices = { "4.15 V", "4.20 V", "4.25 V" };
+                int idx = this->runSelectionMenu("Upper Voltage (1S)", choices, 1);
+                if (idx == 0) cfg->uVoltage = 4.15f;
+                else if (idx == 1) cfg->uVoltage = 4.20f;
+                else if (idx == 2) cfg->uVoltage = 4.25f;
+                break;
+            }
+            case 2: {
+                const std::vector<std::string> choices = { "0.2 Hz (1x / 5s)", "0.5 Hz (1x / 2s)", "1 Hz", "5 Hz" };
+                int idx = this->runSelectionMenu("INA219 Update Rate", choices, 0);
+                if (idx == 0) cfg->updateRateHz = 0.2f;
+                else if (idx == 1) cfg->updateRateHz = 0.5f;
+                else if (idx == 2) cfg->updateRateHz = 1.0f;
+                else if (idx == 3) cfg->updateRateHz = 5.0f;
+                break;
+            }
+            case 3: {
+                cfg->cfg = Ina219::Config{};
+                break;
+            }
+            case 4:
+            default:
+                return;
+        }
+    }
+}
+
 
 void SensorMenu::configureImu(std::shared_ptr<IMUSensorConfig> cfg) {
     if (!cfg) {
         throw std::runtime_error("SensorMenu::configureImu() received null config");
-        return;
     }
     while (true) {
         std::vector<std::string> imuOptions = {

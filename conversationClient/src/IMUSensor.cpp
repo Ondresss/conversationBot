@@ -1,13 +1,12 @@
 #include "../headers/IMUSensor.h"
 
-OrientationData IMUSensor::calculateOrientationAngles() {
-    imuDataGet(&stAngles, &stGyroRawData, &stAccelRawData, &stMagnRawData);
-    
-    this->temperature = QMI8658_readTemp();
+OrientationData IMUSensor::calculateOrientationAngles() {    
+    ImuAngles stAngles = this->imu->read().angles; 
+
     return OrientationData{
-        stAngles.fRoll,
-        stAngles.fPitch,
-        stAngles.fYaw
+        stAngles.roll,
+        stAngles.pitch,
+        stAngles.yaw
     };
 }
 
@@ -15,5 +14,5 @@ void IMUSensor::update() {
     auto data = this->calculateOrientationAngles();
     this->telemetryContext->update(data);
     float sleepTime = 1.0f / this->sensorConfig->updateRateHz;
-    lguSleep(sleepTime);
+    std::this_thread::sleep_for(std::chrono::duration<float>(sleepTime));
 }

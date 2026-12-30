@@ -1,5 +1,9 @@
 #include "../headers/TelemetryServer.h"
 
+
+TelemetryServer::TelemetryServer(ServerInfo serverInfo, std::shared_ptr<SharedContext> context = nullptr) 
+: AbstractServer(serverInfo,context) {}
+
 void TelemetryServer::run(std::stop_token stopToken) {
     try {
         if (!this->serverSocket) throw std::runtime_error("Telemetry::run(): serverSocket is null");

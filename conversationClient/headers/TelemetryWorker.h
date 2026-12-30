@@ -12,9 +12,15 @@
 #include "SensorConfig.h"
 #include <unordered_map>
 #include <thread>
+#include "I2cBusFactory.h"
+#include "INA219Sensor.h"
+#include <tuple>
+#include "TelemetryContext.h"
 class TelemetryWorker : public IWorker {
 public:
-    TelemetryWorker(const std::tuple<TelemetryType, std::shared_ptr<BaseSensorConfig>> sensor, std::shared_ptr<TelemetryContext> context);
+    TelemetryWorker(const std::tuple<TelemetryType, std::shared_ptr<BaseSensorConfig>>& s,
+    std::shared_ptr<TelemetryContext> context,
+    std::shared_ptr<I2CBusFactory> i2cBusFactory);
     void fetchFromSensor();
     void start() override;
     void stop() override;

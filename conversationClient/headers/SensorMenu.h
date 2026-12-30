@@ -49,7 +49,7 @@ private:
     SelectedSensorInfo* findSensor(TelemetryType type);
     void configure(std::shared_ptr<BaseSensorConfig> cfg);
     void configureImu(std::shared_ptr<IMUSensorConfig> cfg);
-
+    void configureIna219(std::shared_ptr<INA219SensorConfig> cfg);
     int runSelectionMenu(const std::string& title,
                          const std::vector<std::string>& options,
                          int defaultIndex = 0);

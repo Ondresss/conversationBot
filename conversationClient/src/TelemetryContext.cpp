@@ -7,6 +7,12 @@ void TelemetryContext::update(const OrientationData& orientationData) {
     this->data.orientationData = orientationData;
 }
 
+void TelemetryContext::update(const BatteryData& batteryData) {
+    std::lock_guard<std::mutex> lock(this->dataMutex);
+
+    this->data.batteryData = batteryData;
+}
+
 
 void TelemetryContext::update(const BarometerData& barometerData) {
     std::lock_guard<std::mutex> lock(this->dataMutex);

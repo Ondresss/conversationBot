@@ -11,3 +11,4 @@ modules/lcdRenderer/build/
 modules/ina219/build
 modules/touchHandler/build
 modules/i2cBus/build
+.vscode/

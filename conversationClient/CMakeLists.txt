@@ -19,6 +19,10 @@ add_subdirectory(modules/lcd1in28)
 add_subdirectory(modules/lcdRenderer)
 add_subdirectory(modules/i2cBus)
 add_subdirectory(modules/touchHandler)
+add_subdirectory(modules/ak09918)
+add_subdirectory(modules/ina219)
+add_subdirectory(modules/imu)
+add_subdirectory(modules/qmi8658)
 
 include_directories(${CURSES_INCLUDE_DIR})
 
@@ -80,6 +84,9 @@ add_executable(conversationBot
         headers/DisplayHandler.h
         src/DisplayWorker.cpp
         headers/DisplayWorker.h
+        src/INA219Sensor.cpp
+        headers/INA219Sensor.h
+        headers/I2cBusFactory.h
         ${PERIPHERY_C_SOURCES}
 )
 
@@ -105,4 +112,8 @@ target_link_libraries(conversationBot PRIVATE
         dev_config
         i2cBus
         touchHandler
+        ina219
+        imu
+        ak09918
+        qmi8658
 )

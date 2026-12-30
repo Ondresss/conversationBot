@@ -12,7 +12,13 @@ struct BarometerData {
     float temperature;
 };
 
+struct BatteryData {
+    float percent;
+    float voltageV;
+};
+
 struct TelemetryData {
     OrientationData orientationData;
     BarometerData barometerData;
+    BatteryData batteryData;
 };
